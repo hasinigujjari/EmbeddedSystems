@@ -34,6 +34,7 @@ absolute_time_t start_time_US = 0;
 //Set display rate to display rate enum to determine how long the timer is set for
 absolute_time_t displayRateUS = DISPLAY_RATE_US;
 
+//Array that defines the state of each segment of the LED display (1 is On, 0 is off)
 uint8_t led_state[16]= {
     0b00111111, // 0: a, b, c, d, e, f will be on
     0b00000110, // 1: b, c will be on
@@ -42,7 +43,7 @@ uint8_t led_state[16]= {
     0b01100110, // 4: f, g, b, c will be on
     0b01101101, // 5: a, f, g, c, d will be on
     0b01111101, // 6: a, f, g, e, d, c will be on
-    0b00001110, // 7: a, b, c will be on
+    0b00000111, // 7: a, b, c will be on
     0b01111111, // 8: a, b, c, d, e, f, g will be on
     0b01101111, // 9: a, b, c, d, f, g will be on
     0b01110111, // A: a, b, c, e, f, g will be on
@@ -53,19 +54,21 @@ uint8_t led_state[16]= {
     0b01110001  // F: a, e, f, g will be on
 };
 
-//Sets the start time of the timer to the current time in microseconds
+//Function startSwTimer initializes the start time of the timer to the current time in microseconds
 void startSwTimer() {
     //initializes start time global variable to current time
     start_time_US = get_absolute_time();
 
 }
 
-// Function checks current time and returns true if 1 second has elapsed since the last time the timer was started
+// Function isTimeElapsed checks current time and returns true if 1 second has elapsed since the last time the timer was started
 bool isTimeElapsed() {
+
     //gets the current time in microseconds
     absolute_time_t current_time = get_absolute_time();
+
     //checks if the difference between the current time and the start time is greater than the display rate 
-    if (absolute_time_diff_us(start_time_US, current_time) > displayRateUS) {
+    if (absolute_time_diff_us(start_time_US, current_time) >= displayRateUS) {
 
         return true;
 
@@ -75,26 +78,25 @@ bool isTimeElapsed() {
     }
 }
 
-//Function updates the state of the LED display based on the current step number
+//Function updateLedState updates the state of the LED display based on the current step number
 
 void updateLedState(int step_num) {
 
     //toggle LED state and update the GPIO pins
 
-    gpio_put(LED_PIN_A, (led_state[step_num] & A_MASK)); 
-    gpio_put(LED_PIN_B, (led_state[step_num] & B_MASK));
-    gpio_put(LED_PIN_C, (led_state[step_num] & C_MASK));
-    gpio_put(LED_PIN_D, (led_state[step_num] & D_MASK));
-    gpio_put(LED_PIN_E, (led_state[step_num] & E_MASK));
-    gpio_put(LED_PIN_F, (led_state[step_num] & F_MASK));
-    gpio_put(LED_PIN_G, (led_state[step_num] & G_MASK));
+    gpio_put(LED_PIN_A, !(led_state[step_num] & A_MASK)); 
+    gpio_put(LED_PIN_B, !(led_state[step_num] & B_MASK));
+    gpio_put(LED_PIN_C, !(led_state[step_num] & C_MASK));
+    gpio_put(LED_PIN_D, !(led_state[step_num] & D_MASK));
+    gpio_put(LED_PIN_E, !(led_state[step_num] & E_MASK));
+    gpio_put(LED_PIN_F, !(led_state[step_num] & F_MASK));
+    gpio_put(LED_PIN_G, !(led_state[step_num] & G_MASK));
 
     printf("LED blinked at %lld ms, step_num %u \n", time_us_64()/1000, step_num); //print time in milliseconds and step number
 }
 
-// Main loop 
-int main()
-{
+// Main loop initializes the GPIO pins for the LED display and enters a loop that checks if 1 second has elapsed and updates the state of the LED display accordingly
+int main() {
     //initialize USB
     stdio_init_all();
 
@@ -114,7 +116,16 @@ int main()
     gpio_set_dir(LED_PIN_D, GPIO_OUT);
     gpio_set_dir(LED_PIN_E, GPIO_OUT);
     gpio_set_dir(LED_PIN_F, GPIO_OUT);
-    gpio_set_dir(LED_PIN_G, GPIO_OUT);
+    gpio_set_dir(LED_PIN_G, GPIO_OUT); 
+
+    //set the drive strength of the GPIO pins to 2mA
+    gpio_set_drive_strength(LED_PIN_A, GPIO_DRIVE_STRENGTH_2MA);
+    gpio_set_drive_strength(LED_PIN_B, GPIO_DRIVE_STRENGTH_2MA);
+    gpio_set_drive_strength(LED_PIN_C, GPIO_DRIVE_STRENGTH_2MA);
+    gpio_set_drive_strength(LED_PIN_D, GPIO_DRIVE_STRENGTH_2MA);
+    gpio_set_drive_strength(LED_PIN_E, GPIO_DRIVE_STRENGTH_2MA);
+    gpio_set_drive_strength(LED_PIN_F, GPIO_DRIVE_STRENGTH_2MA);
+    gpio_set_drive_strength(LED_PIN_G, GPIO_DRIVE_STRENGTH_2MA);
 
     //starts timer before entering loop
     startSwTimer();
@@ -136,6 +147,7 @@ int main()
             step_num = (step_num + 1) % 16; 
         }
 
-        return 0;
     }
+
+    return 0;
 }
