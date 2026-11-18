@@ -4,6 +4,8 @@
 //References: Professor Stander's lectures notes
 #include <stdio.h>
 #include "pico/stdlib.h"
+#include "hardware/gpio.h"
+#include "hardware/timer.h"
 #include "hardware/adc.h"
 
 #define X_GPIO  27 // GPIO pin for X-axis Joystick input
@@ -12,11 +14,10 @@
 #define Y_INPUT   2 //ADC input channel for Y-axis Joystick
 #define TIMER_MS  200 //wait time in milliseconds for the timer callback
 
-
 #define NUM_ROWS        8 //number of rows in the LED matrix)
 #define NUM_COLS        8  //number of columns in the LED matrix
-#define ROW_GPIO_START_PIN  2      //Rows start at GPIO Pin 2
-#define COL_GPIO_START_PIN  10     //columns start at GPIO Pin 10
+#define ROW_GPIO_START_PIN  14      //Rows start at GPIO Pin 14 and go down
+#define COL_GPIO_START_PIN  22     //columns start at GPIO Pin 22 and go down
 #define ADC_SHIFT 9     //shift right by 9 to convert 12-bit ADC value to 8-bit value (0-255) for 8x8 matrix
 
 
@@ -35,15 +36,16 @@ bool timer_cb(struct repeating_timer *t) {
 void initializeMatrix(void) {
     for (int i = 0; i < NUM_ROWS; i++) {
 
-        gpio_init(ROW_GPIO_START_PIN + i); //initialize the GPIO pins for the row
-        gpio_set_dir(ROW_GPIO_START_PIN + i, GPIO_OUT); //set the GPIO pins as output
-        gpio_put(ROW_GPIO_START_PIN + i, 0);        // drive it low
+        gpio_init(ROW_GPIO_START_PIN - i); //initialize the GPIO pins for the row
+        gpio_set_dir(ROW_GPIO_START_PIN - i, GPIO_OUT); //set the GPIO pins as output
+        gpio_put(ROW_GPIO_START_PIN - i, 0);        // drive it low
     }
+    
     for (int i = 0; i < NUM_COLS; i++) {
 
-        gpio_init(COL_GPIO_START_PIN + i);  //initialize the GPIO pins for the column
-        gpio_set_dir(COL_GPIO_START_PIN + i, GPIO_OUT); //set the GPIO pins as output
-        gpio_put(COL_GPIO_START_PIN  + i, 1);        // drive it high
+        gpio_init(COL_GPIO_START_PIN - i);  //initialize the GPIO pins for the column
+        gpio_set_dir(COL_GPIO_START_PIN - i, GPIO_OUT); //set the GPIO pins as output
+        gpio_put(COL_GPIO_START_PIN  - i, 1);  // drive it high
     }
 }
 
@@ -52,10 +54,10 @@ void initializeMatrix(void) {
 void updateLEDMatrix(uint16_t row, uint16_t col) {
 
     for (int i = 0; i < NUM_ROWS; i++) {
-        gpio_put(ROW_GPIO_START_PIN + i, (i == row));   // if i=row and is driven high, that row is lit
+        gpio_put(ROW_GPIO_START_PIN - i, (i == row));   // if i=row and is driven high, that row is lit
     }
     for (int i = 0; i < NUM_COLS; i++) {
-        gpio_put(COL_GPIO_START_PIN + i, (i != col));   // column is lit if it is driven low
+        gpio_put(COL_GPIO_START_PIN - i, (i != col));   // column is lit if it is driven low
     }
 }
 
@@ -99,6 +101,7 @@ int main() {
             uint16_t col = y_adc >> ADC_SHIFT;
 
             //update display
+            printf("(%d, %d)", row, col);
             updateLEDMatrix(row, col);
         }
     }
