@@ -55,7 +55,8 @@ target_include_directories(PWMControl PRIVATE
 
 # Add any user requested libraries
 target_link_libraries(PWMControl 
-        
+        hardware_adc
+        hardware_pwm    
         )
 
 pico_add_extra_outputs(PWMControl)
