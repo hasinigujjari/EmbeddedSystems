@@ -55,7 +55,7 @@ target_include_directories(MotorCharac PRIVATE
 
 # Add any user requested libraries
 target_link_libraries(MotorCharac 
-            pwm_hardware
+            hardware_pwm
         
         )
 

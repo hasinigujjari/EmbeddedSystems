@@ -10,7 +10,6 @@
 #include "hardware/clocks.h"
 
 
-#define TOP                 999
 #define TOP_COUNTER         1000.0f          // TOP + 1
 #define PWM_PRR             5000.0f          // pulse repetition rate in Hz
 #define PWM_INTERNAL_CLK    125000000.0f
