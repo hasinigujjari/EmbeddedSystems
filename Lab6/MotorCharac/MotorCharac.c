@@ -10,13 +10,13 @@
 #include "hardware/clocks.h"
 
 
-#define TOP_COUNTER         1000.0f          // TOP + 1
+#define TOP_COUNTER         10000.0f          // TOP + 1
 #define PWM_PRR             5000.0f          // pulse repetition rate in Hz
 #define PWM_INTERNAL_CLK    125000000.0f
         
-#define PWM_PIN_A               0 //channel A connected to gpio 0
-#define PWM_PIN_B               1 //channel B connected to gpio 1
-#define PWM_INPUT               3 //PWM input = gpio 3
+#define PWM_PIN_A               21 //In 1 connected to gpio 21
+#define PWM_PIN_B               20 //In 2 connected to gpio 20
+#define PWM_INPUT               1 //PWM input = gpio 1
 #define INIT_STEPS              50 //initial step count
 #define STEP_SIZE_CC            (TOP_COUNTER/INIT_STEPS) //2 percent of top counter
 
@@ -62,25 +62,17 @@ int main(){
     //getting slice number
     uint slice = pwm_gpio_to_slice_num(PWM_PIN_A);
 
+    uint chan_a = pwm_gpio_to_channel(PWM_PIN_A);
+    uint chan_b = pwm_gpio_to_channel(PWM_PIN_B);
+
     //solve for divider
-    float div = PWM_INTERNAL_CLK / (PWM_PRR * 65536.0f);
-    if (div < 1.0f)  { //div can't be less than 1 or it will mess up the counts
-
-        div = 1.0f; 
-    }
-    //solve for TOP value using equation from class-- (counts)
-    uint16_t TOP = (uint16_t)((PWM_INTERNAL_CLK/ (div * PWM_PRR)) - 1);
-
-    //set the divider
-    pwm_set_clkdiv(slice, div);
-
-    //set top counts to wrap
-    pwm_set_wrap(slice, TOP);
+    pwm_set_clkdiv(slice, 2.5);
+    pwm_set_wrap(slice, 9999);
 
 
     //set each channel level to duty cycle being 0
-    pwm_set_chan_level(slice, PWM_CHAN_A, 0);
-    pwm_set_chan_level(slice, PWM_CHAN_B, 0);
+    pwm_set_chan_level(slice, chan_a, 0);
+    pwm_set_chan_level(slice, chan_b, 0);
 
     //enable the slice
     pwm_set_enabled(slice, true);
@@ -92,7 +84,8 @@ int main(){
     while (true) {
         for(uint32_t CC = 0; CC<=TOP_COUNTER; CC+= STEP_SIZE_CC) {
             //write the current CC value to PWM output
-            pwm_set_chan_level(slice, PWM_CHAN_A, CC);
+            pwm_set_chan_level(slice, chan_a, CC);
+            pwm_set_chan_level(slice, chan_b, 0);
 
             //wait 1 second for speed to stabilize
             sleep_ms(1000);
@@ -102,6 +95,7 @@ int main(){
 
             //enable pwm input 
             pwm_set_enabled(freq_slice, true);
+
 
             //wait 1 second
             sleep_ms(1000);
