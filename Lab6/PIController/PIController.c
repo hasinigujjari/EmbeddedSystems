@@ -11,7 +11,7 @@
 
 #define GPIO_PUSH   16 //push button gpio
 
-#define CPR 64 //counts per revolution
+#define CPR 800 //counts per revolution
 #define RPM_SETPOINT 100 //RPM
 #define TIMER_MS 200 //wait time for timer in ms
 #define ENC_COUNT_100 (RPM_SETPOINT * CPR * (TIMER_MS / 1000.0f) / 60.0f) //gives set counts for encoder
@@ -20,23 +20,24 @@
 #define PWM_PRR             5000.0f          // pulse repetition rate in Hz
 #define PWM_INTERNAL_CLK    125000000.0f
         
-#define PWM_PIN_A               0 //channel A connected to gpio 0
-#define PWM_PIN_B               1 //channel B connected to gpio 1
-#define PWM_INPUT               3 //PWM input = gpio 3
+#define PWM_PIN_A               21 //channel A connected to gpio 21
+#define PWM_PIN_B               20 //channel B connected to gpio 20
+#define PWM_INPUT               1 //PWM input = gpio 3
 
-#define KP                  50.0f //will tune in lab
+#define KP                  3.3f //will tune in lab
 #define KI                  0.0f //start with it being 0
 
 static uint freq_slice; //pwm input counter
-static uint32_t current_cc; //contains current cc value
-static  uint slice; //pwm slice
-static float ierror = 0.0f;
+static float current_cc; //contains current cc value
+static uint slice, chan_a, chan_b;   
+static float ierror = 0.0f; //integrated error
 
 
 static volatile bool printFlag = false;  //print flag boolean
 static volatile bool PI_reset = false; //PI controller reset flag
 static volatile uint32_t savedCC;
 static volatile uint32_t savedCount;
+
 
 
 //Function init_counter() initializes the input slice and configures it to count rising edges with counter
@@ -68,7 +69,7 @@ void init_counter() {
 }
 
 //Function timer_cb() is a callback function that resets CC and error if controller is reset, and also updates and saves CC 
-bool timer_cb(repeating_timer_t*rt) {
+bool timer_cb(repeating_timer_t * rt) {
     //disable the PWM input counter
     pwm_set_enabled(freq_slice, false);
     //reading encoder count value
@@ -79,20 +80,21 @@ bool timer_cb(repeating_timer_t*rt) {
 
         current_cc= 0;
 
-        float ierror = 0.0;
+        ierror = 0.0f;
+
     } else {
         //calculate error: set - actual
         float error = ENC_COUNT_100 - encoder_count; 
 
         float p_out = KP * error; //proportional term
 
-         error += error; //add error to integrated error
+        ierror += error; //add error to integrated error
 
         float iout = ierror* KI; //integral term
 
         float next_cc = (uint16_t) current_cc + p_out + iout; //new CC value after error caculations
 
-        pwm_set_chan_level(slice, PWM_CHAN_A, next_cc); //update CC value 
+        pwm_set_chan_level(slice, chan_a, (uint16_t)next_cc); //update CC value 
 
         current_cc = next_cc; //save CC value
     }
@@ -126,27 +128,21 @@ int main(){
     gpio_set_function(PWM_PIN_B, GPIO_FUNC_PWM);
 
     //getting slice number
-    uint slice = pwm_gpio_to_slice_num(PWM_PIN_A);
+     slice = pwm_gpio_to_slice_num(PWM_PIN_A);
 
-    //solve for divider
-    float div = PWM_INTERNAL_CLK / (PWM_PRR * 65536.0f);
-    if (div < 1.0f)  { //div can't be less than 1 or it will mess up the counts
-
-        div = 1.0f; 
-    }
-    //solve for TOP value using equation from class-- (counts)
-    uint16_t TOP = (uint16_t)((PWM_INTERNAL_CLK/ (div * PWM_PRR)) - 1);
+     chan_a = pwm_gpio_to_channel(PWM_PIN_A);
+     chan_b = pwm_gpio_to_channel(PWM_PIN_B);
 
     //set the divider
-    pwm_set_clkdiv(slice, div);
+    pwm_set_clkdiv(slice, 2.5);
 
     //set top counts to wrap
-    pwm_set_wrap(slice, TOP);
+    pwm_set_wrap(slice, 9999);
 
 
     //set each channel level to duty cycle being 0
-    pwm_set_chan_level(slice, PWM_CHAN_A, 0);
-    pwm_set_chan_level(slice, PWM_CHAN_B, 0);
+    pwm_set_chan_level(slice, chan_a, 0);
+    pwm_set_chan_level(slice, chan_b, 0);
 
     //enable the slice
     pwm_set_enabled(slice, true);
@@ -160,20 +156,19 @@ int main(){
     add_repeating_timer_ms(-TIMER_MS, timer_cb, NULL, &timer);
 
     while (true) {
-        if(gpio_get(GPIO_PUSH) == 0) { //if button is pressed
+        if(gpio_get(GPIO_PUSH) == false) { //if button is pressed
             PI_reset = true; //reset controller
         } else {
             PI_reset = false;
         }
 
         if(printFlag) { //if we need to print
-            float rpm = ((float)savedCount*CPR * (TIMER_MS / 1000.0f)) / 60.0f;
-            printf(">rpm:%.2f\n>count:%u\n>cc:%u\n", rpm, savedCount, savedCC); //print statement
+         
+            float rpm = (float)savedCount * 0.375f; //calculate rpm from encoder counts
+            printf(">rpm:%.2f\n>count:%.2f\n>cc:%.2f\n", rpm, savedCount * 1.0f, savedCC * 1.0f); //print statement
 
             printFlag = false; //reset print flag
         }
-
-
 
         
     }
