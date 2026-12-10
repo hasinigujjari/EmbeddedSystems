@@ -10,14 +10,14 @@
 #define GPIO_B 3
 #define GPIO_C 4
 #define GPIO_D 5
-#define BUTTON_PIN 6 // Define the GPIO pin for the button
+#define BUTTON_PIN 16 // Define the GPIO pin for the button
 
 
 #define STEPS_PER_REV_360 2048 //steps per revolution for 360 degrees
 #define STEPS_PER_REV_180 1024
 #define STEPS_PER_REV_45 (STEPS_PER_REV_180 / 4)
 
-#define SLEEP_TIME_MS 20
+#define SLEEP_TIME_MS 3
 
 #define WAIT_RATE_US 1000000 // 1 second in microseconds
 
